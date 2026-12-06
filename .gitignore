@@ -1,0 +1,5 @@
+build/
+tools/r8.jar
+tools/android-stub.jar
+*.log
+__pycache__/

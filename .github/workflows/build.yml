@@ -1,0 +1,93 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cross compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+
+      # android.jar is inside the official platform package; there is no
+      # standalone download for it, and every mirror of it is a different API.
+      - name: android.jar (API 35)
+        run: |
+          curl -sSL -o platform.zip https://dl.google.com/android/repository/platform-35_r02.zip
+          unzip -q platform.zip
+          ls -l android-35/android.jar
+          echo "ANDROID_JAR=$PWD/android-35/android.jar" >> "$GITHUB_ENV"
+
+      # R8 lives on Google's maven, not Maven Central. Pinned on purpose: a
+      # floating R8 changes the dex it emits without anything in this repo
+      # changing, which makes a "it built yesterday" bug impossible to bisect.
+      - name: r8.jar
+        run: |
+          curl -sSL -o r8.jar https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.34/r8-9.5.34.jar
+          echo "R8_JAR=$PWD/r8.jar" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: python3 build.py --name shade
+
+      - name: Check the payload is the real thing
+        run: |
+          set -e
+          f=build/shade.sh
+          test -s "$f"
+          head -1 "$f" | grep -q '^#!/system/bin/sh$'
+          grep -c '^__CONSOLE_ELF_B64__$' "$f" | grep -qx 1
+          grep -c '^__CONSOLE_DEX_B64__$' "$f" | grep -qx 1
+          test -s build/console
+          file build/console | grep -q 'ARM aarch64'
+          test -s build/dex/classes.dex
+          printf '%-12s %10s\n' artifact bytes
+          printf '%-12s %10s\n' shade.sh "$(stat -c %s "$f")" \
+                               console  "$(stat -c %s build/console)" \
+                               classes.dex "$(stat -c %s build/dex/classes.dex)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shade
+          path: |
+            build/shade.sh
+            build/console
+            build/dex/classes.dex
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shade
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -e
+          mkdir -p flat && cp out/shade.sh flat/
+          ( cd flat && sha256sum * > SHA256SUMS )
+          gh release create "$TAG" flat/* --title "Shade $TAG" \
+            --notes "One self-extracting script: pty relay + overlay terminal, no APK." \
+            || gh release upload "$TAG" flat/* --clobber

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shade · 概览 — 一个从不变成应用安卓终端</title>
+<style>
+  :root{
+    --bg:#080b10; --bg2:#0b1017; --panel:#0f151d; --line:#1c2733;
+    --fg:#d7e2ec; --dim:#7f8c99; --cyan:#3ee8d0; --blue:#4da3ff;
+    --green:#3fb950; --amber:#d29922; --red:#f85149; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 var(--mono)}
+  body{overflow-x:hidden}
+  /* faint scanline + grid, the "kernel tech" texture */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      repeating-linear-gradient(0deg,rgba(62,232,208,.035) 0 1px,transparent 1px 3px),
+      radial-gradient(1200px 600px at 50% -10%,rgba(77,163,255,.10),transparent 70%);
+    mix-blend-mode:screen;
+  }
+  .wrap{position:relative;z-index:1;max-width:1020px;margin:0 auto;padding:56px 24px 96px}
+  a{color:var(--cyan);text-decoration:none;border-bottom:1px solid rgba(62,232,208,.35)}
+  a:hover{color:#9ff;border-bottom-color:#9ff}
+
+  /* ---------- hero ---------- */
+  .hero{border:1px solid var(--line);background:linear-gradient(180deg,#0c121a,#080b10);padding:36px 32px;position:relative}
+  .hero::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+    background:linear-gradient(90deg,var(--cyan),var(--blue),transparent)}
+  .kicker{color:var(--dim);font-size:12px;letter-spacing:.28em;text-transform:uppercase;margin-bottom:14px}
+  .logo{margin:0;color:var(--cyan);font-size:clamp(9px,1.55vw,15px);line-height:1.05;white-space:pre;
+    text-shadow:0 0 18px rgba(62,232,208,.35)}
+  .tag{margin:16px 0 0;font-size:16px;color:var(--fg)}
+  .tag b{color:var(--cyan);font-weight:600}
+  .badges{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+  .badge{border:1px solid var(--line);background:#0c1219;color:var(--dim);padding:5px 10px;font-size:12px}
+  .badge b{color:var(--fg);font-weight:500}
+  .badge.ok{border-color:rgba(63,185,80,.45)} .badge.ok b{color:var(--green)}
+  .badge.cy{border-color:rgba(62,232,208,.45)} .badge.cy b{color:var(--cyan)}
+
+  /* ---------- sections ---------- */
+  section{margin-top:56px}
+  h2{margin:0 0 6px;font-size:13px;letter-spacing:.26em;text-transform:uppercase;color:var(--cyan);font-weight:600}
+  h2::before{content:"▍";color:var(--blue);margin-right:6px}
+  .sub{margin:0 0 22px;color:var(--dim);font-size:13px}
+
+  pre{border:1px solid var(--line);background:#0a0f15;padding:18px 20px;overflow:auto;
+      font-size:13px;line-height:1.65;color:#c7d3de}
+  pre .c{color:var(--dim)} pre .k{color:var(--blue)} pre .s{color:var(--cyan)} pre .g{color:var(--green)}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+  td:first-child{white-space:nowrap;color:var(--fg)}
+  code{color:var(--cyan);background:rgba(62,232,208,.07);padding:1px 5px;border-radius:2px;font-size:12.5px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .card{border:1px solid var(--line);background:var(--panel);padding:18px}
+  .card h3{margin:0 0 8px;font-size:13px;color:var(--cyan);letter-spacing:.08em}
+  .card p{margin:0;color:var(--dim);font-size:13px}
+  .card b{color:var(--fg);font-weight:500}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.split{grid-template-columns:1fr}}
+  .yes{border-left:2px solid var(--green)} .no{border-left:2px solid var(--red)}
+  .yes h3{color:var(--green)} .no h3{color:var(--red)}
+  ul{margin:8px 0 0;padding-left:18px;color:var(--dim);font-size:13.5px}
+  ul li{margin:6px 0} ul li b{color:var(--fg);font-weight:500}
+
+  .note{border:1px solid rgba(210,153,34,.35);background:rgba(210,153,34,.06);padding:14px 16px;font-size:13px;color:#e5cf9a}
+  footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;
+         display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .scan{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="kicker">android · no apk · arm64 · pty</div>
+<pre class="logo"> █████ █   █ █████ ████  █████
+ █     █   █   █   █   █ █
+ █████ █████   █   █   █ ████
+     █ █   █   █   █   █ █
+ █████ █   █ █████ ████  █████</pre>
+    <p class="tag">一个<b>从不变成应用</b>的安卓终端：一个自解压脚本拆出 pty 中继与悬浮窗口层，<br>
+      然后在进程列表里把自己抹掉。</p>
+    <div class="badges">
+      <span class="badge ok">verified <b>Android 16 · SDK 36</b></span>
+      <span class="badge cy">ships as <b>one .sh · 1.4 MiB</b></span>
+      <span class="badge">needs <b>root / Shizuku</b></span>
+      <span class="badge">licence <b>MIT</b></span>
+    </div>
+  </div>
+
+  <section>
+    <h2>三块东西</h2>
+    <p class="sub">都不经过包管理器。</p>
+    <table>
+      <tr><th>部件</th><th>是什么</th><th>为什么需要</th></tr>
+      <tr><td><code>shade.sh</code></td><td>POSIX sh + base64 载荷</td><td>承载一切；你只需要拷这一个文件</td></tr>
+      <tr><td><code>console</code></td><td>静态 aarch64 ELF</td><td>开 pty、转发字节、把自己藏起来</td></tr>
+      <tr><td><code>a.i</code> (dex)</td><td>纯 Java，由 <code>app_process</code> 运行</td><td>屏幕、触摸、字体、键盘、窗口</td></tr>
+    </table>
+    <p class="sub" style="margin-top:18px">
+      全部的诀窍就一句：<code>app_process</code> 可以运行你递给它的任何 dex —— 不需要 APK，
+      不需要 <code>Activity</code>，不需要签名。那个 ELF 只是给它配的「管道 + pty」适配器。
+    </p>
+  </section>
+
+  <section>
+    <h2>架构</h2>
+    <p class="sub">两侧只共享两根管道和几个环境变量。</p>
+<pre>shade.sh ─── 解包到 $TMP (0700), setsid 脱离 ──────┐
+   │  base64: ELF + dex + font.ttf                  │
+   ▼                                                ▼
+$TMP/.k  (静态 aarch64 ELF)                  $TMP/.d  (classes.dex)
+   │                                                │
+   │  forkpty("/system/bin/sh -i") ──► /dev/pts/N   │
+   │  poll(master, pipe) ◄──► fd3 / fd4             │
+   └──────────── exec app_process ──► a.i ──────────┘
+                                         │
+                      SurfaceControl + Canvas (1080×2400, 32bpp)
+                      /dev/input/event*（原始触摸，不过 InputFlinger）
+                      Typeface.createFromFile（内嵌字体，CJK 回退）</pre>
+    <p class="sub">
+      手指把 <code>ABS_MT_POSITION_*</code> 写进事件节点 → <code>a.i</code> 换算成按键 → 写进
+      <code>fd4</code> → ELF 转给 pty master → shell 回显 → ELF 读出来写进 <code>fd3</code> →
+      <code>a.i</code> 解析转义序列、重画 canvas。
+    </p>
+  </section>
+
+  <section>
+    <h2>隐身模型</h2>
+    <p class="sub">降低痕迹，不是保证隐匿。左边有实测证据，右边是没打算解决的。</p>
+    <div class="split">
+      <div class="card yes">
+        <h3>做到了</h3>
+        <ul>
+          <li><b>ps 里不叫自己</b> — <code>PR_SET_NAME</code> + <code>argv</code> 清零，
+              实测 <code>917 root [kworker/u16:5]</code>，<code>/proc/917/cmdline</code> 为空</li>
+          <li><b>pidof 找不到</b> — <code>pidof shade</code> 退出码 1</li>
+          <li><b>截图拍不到</b> — <code>setSecure(true)</code> + <code>setSkipScreenshot(true)</code>，
+              日志 <code>layer: … secure=true</code></li>
+          <li><b>不进最近任务</b> — 没有 Activity，SurfaceFlinger 里只有
+              <code>OverlayView#4405 z=100000</code></li>
+          <li><b>不写盘</b> — 默认 <code>--no-log</code>，临时目录 0700，退出即删</li>
+        </ul>
+      </div>
+      <div class="card no">
+        <h3>没做到</h3>
+        <ul>
+          <li><b>Java 子进程仍叫 <code>app_process</code></b> — <code>argv[0]</code> 由 exec 决定，
+              改不了</li>
+          <li><b>不是不可检测</b> — 有 root 就能看到图层名、fd、<code>/proc/&lt;pid&gt;/maps</code></li>
+          <li><b>不隐藏文件</b> — <code>/data/local/tmp/shade.sh</code> 就在那</li>
+          <li><b>secure 层不是加密</b> — root 可以直接读 framebuffer 或 hook 合成器</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>实测</h2>
+    <p class="sub">Redmi K40 (alioth) · Android 16 / SDK 36 · arm64-v8a · KernelSU root</p>
+<pre><span class="c">[shade]</span> touch  : /dev/input/event2 (fts_ts) raw=8639x19199
+<span class="c">[shade]</span> keydev : event1,5          <span class="c"># 音量键分散在两台设备上</span>
+<span class="c">[shade]</span> screen : 1080x2400
+<span class="c">[shade]</span> pty    : master=7 shell pid=1019
+<span class="c">[shade]</span> secure : always on
+<span class="c">[shade]</span> occlusion pass-through ok=<span class="k">false</span> trustedOverlay=<span class="g">true</span>
+<span class="c">[shade]</span> layer: Surface(name=OverlayView#4405)/@0x3ef75d4 secure=<span class="g">true</span>
+<span class="c">[shade]</span> geom PX=40 PY=260 W=1004 H=1560 TITLE_H=96 KEY_H=464 ROW_H=66 TEXT=30</pre>
+    <p class="sub">
+      <code>setTouchOcclusionMode</code> 在 SDK 36 上已经不存在（<code>NoSuchMethodException</code>），
+      代码按设计退到 <code>setTrustedOverlay</code>：两者都是「让触摸穿透」的尝试，失败不影响终端
+      可用，只是日志会老实写下来。
+    </p>
+  </section>
+
+  <section>
+    <h2>构建</h2>
+    <p class="sub">JDK 17+ · Python 3.8+ · android.jar (API 35) · r8.jar · aarch64-linux-gnu-gcc</p>
+<pre><span class="k">export</span> ANDROID_JAR=/path/to/android-35/android.jar
+<span class="k">export</span> R8_JAR=/path/to/r8.jar
+
+python3 build.py --name shade            <span class="c"># Linux</span>
+python  build.py --name shade --wsl-gcc   <span class="c"># Windows 宿主：gcc 走 WSL</span>
+
+<span class="c"># → build/shade.sh (1.4 MiB)</span></pre>
+    <div class="note">
+      <b>两个坑，都写进 build.py 注释了。</b><br>
+      ① <code>android.jar</code> 里没有 <code>android.view.SurfaceControl</code>（<code>@hide</code>），
+      也没有 <code>android.view.Surface</code>（Android 15/16 才搬到 <code>android.view</code>；
+      在 SDK 36 上实测：<code>android.view.Surface</code> 存在，<code>android.graphics.Surface</code>
+      不存在）。所以 <code>src/stub/</code> 里有一份只声明被用到成员的编译期桩。<br>
+      ② R8 必须用 <code>--lib</code> 收这份桩，不能用 <code>--classpath</code>，否则桩被当程序类打进
+      dex，运行时的 <code>Surface</code> 就成了空壳。
+    </div>
+  </section>
+
+  <section>
+    <h2>已知限制</h2>
+    <div class="grid">
+      <div class="card"><h3>需要提权</h3><p>root 或 Shizuku。没有提权只能 <code>--no-ui</code> 拿个普通 shell —— 窗口是 <code>SurfaceControl</code> 做的，那需要 system 权限。</p></div>
+      <div class="card"><h3>只做 aarch64</h3><p>ELF 是静态 aarch64；32 位设备不适用。</p></div>
+      <div class="card"><h3>中文靠系统字体</h3><p>内嵌字体只有拉丁与符号；CJK 回退到 <code>NotoSansCJK-Regular.ttc</code>，缺失时退化成方块。</p></div>
+      <div class="card"><h3>没有剪贴板桥</h3><p>终端内选中复制 / 粘贴还没做；旋转、分屏、折叠屏未处理。</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>shade · MIT · 源码来自 <b>wahfffff</b> 的 kterm 源码包，本仓库重新组织并逐项验证</span>
+    <span class="scan">● build 2026-12-06 · 1.4 MiB · aarch64</span>
+  </footer>
+</div>
+</body>
+</html>

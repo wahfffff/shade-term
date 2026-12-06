@@ -1,0 +1,13 @@
+# Everything compiled, executed or shipped is LF. A CRLF in a shell script
+# fails on the device in a way that reads like a missing file, and a CRLF in a
+# .sh payload line breaks the base64 slicing in launcher_header.sh.
+*.sh    text eol=lf
+*.py    text eol=lf
+*.c     text eol=lf
+*.java  text eol=lf
+*.md    text eol=lf
+*.html  text eol=lf
+LICENSE text eol=lf
+*.ttf   binary
+*.jar   binary
+*.dex   binary
