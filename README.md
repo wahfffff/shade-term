@@ -5,10 +5,9 @@
 No APK. No install. No launcher icon. One shell script that unpacks itself into a
 pty relay and an overlay window — then disappears from the process list.
 
-[![Android 16](https://img.shields.io/badge/verified-Android%2016%20%C2%B7%20SDK%2036-3fb950?style=flat-square)](docs/overview.html)
-[![No APK](https://img.shields.io/badge/ships%20as-one%20.sh-1.4%20MiB-4da3ff?style=flat-square)](docs/overview.html)
-[![Root or Shizuku](https://img.shields.io/badge/needs-root%20or%20Shizuku-d29922?style=flat-square)](docs/overview.html)
-[![Licence](https://img.shields.io/badge/licence-MIT-8b97a6?style=flat-square)](LICENSE)
+![Android 16](https://img.shields.io/badge/verified-Android%2016%20%C2%B7%20SDK%2036-3fb950?style=flat-square)
+![Root or Shizuku](https://img.shields.io/badge/needs-root%20or%20Shizuku-d29922?style=flat-square)
+![Licence](https://img.shields.io/badge/licence-MIT-8b97a6?style=flat-square)
 
 [English](README.md) | [简体中文](README.zh-CN.md) · [Overview page](docs/overview.html)
 
