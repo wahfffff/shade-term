@@ -99,51 +99,6 @@ sh shade.sh [选项]
 调尺寸的齿轮菜单，以及让它成为「终端」而不是「文本框」的那些键：`Ctrl`、`Alt`、
 `Esc`、`Tab`、`↑ ↓ ← →`、`^C ^D ^Z`，还有回滚翻页。
 
-## ▍ 隐身模型：做了什么，没做什么
-
-**做了** —— 每条都有 `adb shell` 上的实测证据，不是推测：
-
-| 目标 | 做法 | 实测 |
-|---|---|---|
-| `ps` 里不叫自己 | `prctl(PR_SET_NAME,"kworker/u16:N")` + `argv` 清零 | `917 root [kworker/u16:5]`，`/proc/917/cmdline` 为空 |
-| `pidof` 找不到 | 依赖上一条 | `pidof shade` → exit 1 |
-| 截图拍不到 | `setSecure(true)` + `setSkipScreenshot(true)` | 日志 `layer: ... secure=true` |
-| 不进最近任务 | 没有 Activity / Task | SurfaceFlinger 里只有 `OverlayView#4405 z=100000` |
-| 不写盘 | 默认 `--no-log` | 临时目录 `0700`，退出 `rm -rf` |
-| 能用隐藏 API | `VMRuntime.setHiddenApiExemptions` | `hidden api exemptions on` |
-
-**没做** —— 这些不是 bug，是没打算解决：
-
-- **Java 子进程仍叫 `app_process`。** `ps` 里能看到 `app_process /system/bin a.i`。
-  改不了：`argv[0]` 由 exec 决定，而安卓的 `app_process` 不配合。
-- **不是不可检测。** 有 root 的机器上，任何有 root 的检测方都能看到图层名、fd、
-  `/proc/<pid>/maps` 里的 `<tmp>/.d`。
-- **不隐藏文件。** `/data/local/tmp/shade.sh` 就在那。
-- **secure 层不是加密。** 它让合成器把这块图层排除出截图；root 可以直接读
-  framebuffer 或 hook 合成器。
-
-一句话：这是**降低痕迹**，不是**保证隐匿**。用来挡住「某个 App 顺手截图/录屏拍到你
-的终端输出」够用；用来对抗有 root 的分析不够用。
-
-## ▍ 一次实测
-
-Redmi K40（`alioth`，`M2012K11AC`）、Android 16 / SDK 36、`arm64-v8a`、KernelSU 的 root。
-构建产物 1.4 MiB：
-
-```
-[shade] touch  : /dev/input/event2 (fts_ts) raw=8639x19199
-[shade] keydev : event1,5          # 音量键分散在两台设备上, 所以这里是列表
-[shade] screen : 1080x2400
-[shade] pty    : master=7 shell pid=1019
-[shade] secure : always on
-[shade] occlusion pass-through ok=false trustedOverlay=true
-[shade] layer: Surface(name=OverlayView#4405)/@0x3ef75d4 secure=true
-[shade] geom PX=40 PY=260 W=1004 H=1560 TITLE_H=96 KEY_H=464 ROW_H=66 TEXT=30
-```
-
-`setTouchOcclusionMode` 在 SDK 36 上已经不存在（`NoSuchMethodException`），代码按设计
-退到 `setTrustedOverlay` —— 两者都是「让触摸穿透」的尝试，失败不影响终端可用，只是
-日志会老实写下来。
 
 ## ▍ 构建
 
@@ -196,9 +151,3 @@ docs/overview.html            概览页（深色霓虹，与 README 同源）
 
 MIT，见 [LICENSE](LICENSE)。
 
-代码来自 `wahfffff` 的 kterm 源码包（`/sdcard/kterm-src.tar.gz`）；本仓库重新组织了
-目录、补上可复现的构建脚本，并在真机上逐项验证。原实现里互相耦合的 `pack.py`
-（硬编码 `~/sdk/...`、无条件 `rm -rf`）被替换为 `build.py`：行为等价，但工具路径可指定、
-缺工具时报错而不是静默失败。
-
-Minecraft、Magisk、KernelSU、Shizuku 与本项目无关，仅为提及。
