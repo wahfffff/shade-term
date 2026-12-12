@@ -1,7 +1,5 @@
 <div align="center">
 
-###shade-term###
-
 **A terminal for Android that never becomes an app.**
 
 No APK. No install. No launcher icon. One shell script that unpacks itself into a
