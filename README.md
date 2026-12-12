@@ -1,6 +1,6 @@
 <div align="center">
 
-###shade-term
+###shade-term###
 
 **A terminal for Android that never becomes an app.**
 
