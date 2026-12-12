@@ -112,52 +112,6 @@ three pages (`abc` `123` `#+=`, 32 symbols), a gear menu for sizes, and the keys
 you need for this to be a terminal rather than a text box: `Ctrl`, `Alt`, `Esc`,
 `Tab`, `↑ ↓ ← →`, `^C ^D ^Z`, and a scrollback pager.
 
-## ▍ 隐身模型：做与不做
-
-**做** — 每一处都有实测证据（`adb shell` 上跑的，不是推测）：
-
-| 目标 | 做法 | 实测 |
-|---|---|---|
-| 不出现在 `ps` 的名字里 | `prctl(PR_SET_NAME,"kworker/u16:N")` + `argv` 全清零 | `917 root [kworker/u16:5]`, `/proc/917/cmdline` 为空 |
-| `pidof` 找不到 | 依赖上一条 | `pidof shade` → exit 1 |
-| 截图拍不到 | `SurfaceControl.Transaction#setSecure(true)` + `setSkipScreenshot(true)` | 日志 `layer: ... secure=true` |
-| 不进 recents | 没有 Activity / Task | SurfaceFlinger 只看到 `OverlayView#4405 z=100000` |
-| 不写盘 | 默认 `--no-log` | 临时目录 `0700`，退出即 `rm -rf` |
-| 隐藏 API 可用 | `VMRuntime.setHiddenApiExemptions` | `hidden api exemptions on` |
-
-**不做** — 这些不是 bug，是我没打算解决的：
-
-- **Java 子进程仍叫 `app_process`。** `ps` 里能看到 `app_process /system/bin a.i`；
-  它没法改名，因为 `argv[0]` 由 exec 决定，而 Android 的 `app_process` 不配合。
-- **不是不可检测。** 有 root 的机器上，任何有 root 的检测方都能看到 layer 名、
-  fd、`/proc/<pid>/maps` 里的 `<tmp>/.d`。
-- **不隐藏文件。** `/data/local/tmp/shade.sh` 就摆在那里。
-- **secure 层不是加密。** 它让合成器把这块 layer 从截图中排除；root 可以直接读
-  framebuffer 或者 hook 合成器。
-
-一句话：这是**降低痕迹**，不是**保证隐匿**。对"我不想让某个 App 的截图/录屏顺手
-拍到终端的输出"够用；对"对抗有 root 的分析"不够用。
-
-## ▍ 一次实测
-
-Redmi K40 (`alioth`, `M2012K11AC`), Android 16 / SDK 36, `arm64-v8a`, KernelSU
-提供的 root。构建产物 1.4 MiB，跑起来是这样的：
-
-```
-[shade] touch  : /dev/input/event2 (fts_ts) raw=8639x19199
-[shade] keydev : event1,5          # 音量键分散在两台设备上, 所以是列表
-[shade] screen : 1080x2400
-[shade] pty    : master=7 shell pid=1019
-[shade] secure : always on
-[shade] occlusion pass-through ok=false trustedOverlay=true
-[shade] layer: Surface(name=OverlayView#4405)/@0x3ef75d4 secure=true
-[shade] geom PX=40 PY=260 W=1004 H=1560 TITLE_H=96 KEY_H=464 ROW_H=66 TEXT=30
-```
-
-`setTouchOcclusionMode` 在 SDK 36 上已经不存在（`NoSuchMethodException`），代码
-按设计退到 `setTrustedOverlay` —— 两个都属于"让触摸穿透过去"的尝试，失败也不影响
-终端可用，只是日志里会诚实地写下来。
-
 ## ▍ 构建
 
 需要 JDK 17+、Python 3.8+、`android.jar`（API 35）、`r8.jar`、`aarch64-linux-gnu-gcc`。
@@ -210,9 +164,3 @@ docs/overview.html            概览页 (深色霓虹, 与 README 同源内容)
 
 MIT，见 [LICENSE](LICENSE)。
 
-代码来自 `wahfffff` 的 kterm 源码包（`/sdcard/kterm-src.tar.gz`），由本仓库重新
-组织目录、补上可复现的构建脚本、并在真机上逐项验证。原始实现中互相耦合的
-`pack.py`（硬编码 `~/sdk/...` 与 `rm -rf`）被替换为 `build.py`，行为等价但工具路径
-可指定、缺工具时报错而不是静默失败。
-
-Minecraft、Magisk、KernelSU、Shizuku 与本项目无关，仅为提及。
